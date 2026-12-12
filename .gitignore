@@ -8,6 +8,7 @@ venv/
 env/
 
 __pycache__/
+*.pyc
 *.py[cod]
 *$py.class
 *.egg-info/
@@ -30,3 +31,6 @@ htmlcov/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+revision_despliegue.csv
+resultados.xml

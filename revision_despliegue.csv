@@ -1,0 +1,27 @@
+﻿Revisión;Resultado;Qué hacer
+Carpeta correcta (existe manage.py);OK;
+requirements.txt se lee como texto normal (UTF-8);OK;
+requirements.txt incluye django;OK;
+requirements.txt incluye gunicorn;OK;
+requirements.txt incluye whitenoise;OK;
+requirements.txt incluye dj-database-url;OK;
+requirements.txt incluye psycopg;OK;
+build.sh empieza con #!/usr/bin/env bash (sin espacios);OK;
+build.sh con saltos de línea de Linux;OK;
+build.sh ejecuta collectstatic;OK;
+build.sh ejecuta migrate;OK;
+Archivo .python-version;OK;
+.gitignore excluye db.sqlite3;OK;
+.gitignore excluye .env;OK;
+.gitignore excluye venv;OK;
+.gitignore excluye __pycache__;OK;
+.gitignore excluye staticfiles;OK;
+SECRET_KEY se lee del entorno;OK;
+WhiteNoise está en MIDDLEWARE;OK;
+La base de datos se lee de DATABASE_URL;OK;
+ALLOWED_HOSTS usa RENDER_EXTERNAL_HOSTNAME;OK;
+CSRF_TRUSTED_ORIGINS configurado (evita el error 403 al iniciar sesión);OK;
+Sin STATICFILES_STORAGE (ya no existe en Django 5.1 o superior);OK;
+Git no está siguiendo secretos ni la base local;OK;
+Simulacro de servidor (check --deploy);ALERTA;"3 aviso(s) de seguridad opcionales (HSTS y redirección a HTTPS); se pueden dejar para una ampliación."
+No hay migraciones pendientes de crear;OK;

@@ -3,51 +3,106 @@
 {% block titulo %}Confirmar pedido{% endblock %}
 
 {% block contenido %}
-<h1 class="h3 mb-3" style="color: var(--morado-medio);">Confirmar pedido</h1>
-{% include 'incluidos/errores.html' %}
+<h1 class="h3 mb-4" style="color: var(--morado-medio);">Confirmar pedido</h1>
+
+{% if errores %}
+<div class="alert alert-danger">
+  <ul class="mb-0">
+    {% for error in errores %}
+    <li>{{ error }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
 
 <div class="row g-4">
-  <div class="col-md-6">
-    <div class="card tarjeta-producto p-4">
-      <h2 class="h5" style="color: var(--morado-oscuro);">Resumen</h2>
-      <ul class="list-group mb-2">
-        {% for item in items %}
-        <li class="list-group-item d-flex justify-content-between">
-          <span>{{ item.cantidad }} × {{ item.producto.nombre }}</span>
-          <span>${{ item.subtotal|floatformat:0 }}</span>
-        </li>
-        {% endfor %}
-        <li class="list-group-item d-flex justify-content-between fw-bold">
-          <span>Total</span><span class="precio">${{ total|floatformat:0 }}</span>
-        </li>
-      </ul>
-      <a href="{% url 'ver_carrito' %}" style="color: var(--morado-medio);">← Modificar carrito</a>
+  <div class="col-lg-5">
+    <div class="card tarjeta-producto p-3 p-md-4">
+      <h2 class="h5 mb-3" style="color: var(--morado-oscuro);">Resumen</h2>
+
+      {% if items %}
+      <p class="small fw-semibold mb-2" style="color: var(--morado-medio);">Productos</p>
+      <div class="table-responsive mb-3">
+        <table class="table align-middle mb-0">
+          <tbody>
+            {% for item in items %}
+            <tr>
+              <td>{{ item.cantidad }} × {{ item.producto.nombre }}</td>
+              <td class="text-end precio">${{ item.subtotal|floatformat:0 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      {% if citas %}
+      <p class="small fw-semibold mb-2" style="color: var(--morado-medio);">Servicios agendados</p>
+      <div class="table-responsive mb-3">
+        <table class="table align-middle mb-0">
+          <tbody>
+            {% for cita in citas %}
+            <tr>
+              <td>
+                <div>{{ cita.servicio.nombre }}</div>
+                <small style="color: var(--gris-texto-sec);">
+                  {{ cita.mascota.nombre }} · {{ cita.fecha_hora|date:"d/m/Y H:i" }}
+                </small>
+              </td>
+              <td class="text-end precio">${{ cita.servicio.precio|floatformat:0 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <tbody>
+            <tr>
+              <td class="fw-bold fs-5">Total</td>
+              <td class="text-end precio fs-5">${{ total|floatformat:0 }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-3">
+        <a href="{% url 'ver_carrito' %}">← Modificar carrito</a>
+      </div>
     </div>
   </div>
 
-  <div class="col-md-6">
-    <div class="card tarjeta-producto p-4">
-      <h2 class="h5" style="color: var(--morado-oscuro);">Datos de entrega</h2>
-      <form method="post">
+  <div class="col-lg-7">
+    <div class="card tarjeta-producto p-3 p-md-4">
+      <h2 class="h5 mb-3" style="color: var(--morado-oscuro);">Datos de entrega</h2>
+      <form method="post" novalidate>
         {% csrf_token %}
         <div class="mb-3">
-          <label class="form-label" for="direccion_entrega">Dirección de entrega</label>
-          <input class="form-control" type="text" id="direccion_entrega" name="direccion_entrega"
-                 value="{{ datos.direccion_entrega }}" required>
+          <label for="id_direccion_entrega" class="form-label">Dirección de entrega</label>
+          <input type="text" name="direccion_entrega" id="id_direccion_entrega"
+                 class="form-control" value="{{ datos.direccion_entrega }}" required>
         </div>
+
         <div class="mb-3">
-          <label class="form-label" for="metodo_pago">Método de pago</label>
-          <select class="form-select" id="metodo_pago" name="metodo_pago">
-            {% for codigo, nombre in metodos_pago %}
-            <option value="{{ codigo }}" {% if datos.metodo_pago == codigo %}selected{% endif %}>{{ nombre }}</option>
+          <label for="id_metodo_pago" class="form-label">Método de pago</label>
+          <select name="metodo_pago" id="id_metodo_pago" class="form-select">
+            {% for codigo, etiqueta in metodos_pago %}
+            <option value="{{ codigo }}" {% if datos.metodo_pago == codigo %}selected{% endif %}>
+              {{ etiqueta }}
+            </option>
             {% endfor %}
           </select>
         </div>
+
         <div class="mb-3">
-          <label class="form-label" for="notas">Notas para el domiciliario (opcional)</label>
-          <input class="form-control" type="text" id="notas" name="notas" value="{{ datos.notas }}">
+          <label for="id_notas" class="form-label">Notas para el domiciliario (opcional)</label>
+          <input type="text" name="notas" id="id_notas"
+                 class="form-control" value="{{ datos.notas }}">
         </div>
-        <button class="btn btn-patitas" type="submit">Realizar pedido</button>
+
+        <button type="submit" class="btn btn-patitas">Realizar pedido</button>
       </form>
     </div>
   </div>

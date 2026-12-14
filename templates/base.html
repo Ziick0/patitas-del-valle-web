@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,8 @@
   <link href="{% static 'css/patitas.css' %}" rel="stylesheet">
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg navbar-dark barra-patitas">
+  {% with url_name=request.resolver_match.url_name %}
+  <nav class="navbar navbar-expand-lg navbar-dark barra-patitas sticky-top">
     <div class="container">
       <a class="navbar-brand" href="{% url 'inicio' %}">🐾 Patitas del Valle</a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
@@ -17,44 +18,66 @@
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="menu">
-        <ul class="navbar-nav me-auto">
-          <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Inicio</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'lista_productos' %}">Productos</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'lista_servicios' %}">Servicios</a></li>
+        <ul class="navbar-nav me-auto gap-lg-1">
+          <li class="nav-item">
+            <a class="nav-link {% if url_name == 'inicio' %}active{% endif %}" href="{% url 'inicio' %}">Inicio</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if url_name == 'lista_productos' or url_name == 'detalle_producto' %}active{% endif %}" href="{% url 'lista_productos' %}">Productos</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if url_name == 'lista_servicios' or url_name == 'agendar' %}active{% endif %}" href="{% url 'lista_servicios' %}">Servicios</a>
+          </li>
           {% if perms.app_catalogo.change_producto %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Administración</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'inicializar' %}">Cargar datos de ejemplo</a></li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'admin:index' %}">Admin</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if url_name == 'inicializar' %}active{% endif %}" href="{% url 'inicializar' %}">Cargar ejemplos</a>
+          </li>
           {% endif %}
           {% if user.is_authenticated %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'mis_pedidos' %}">Mis pedidos</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'mis_citas' %}">Mis citas</a></li>
+          <li class="nav-item">
+            <a class="nav-link {% if url_name == 'mis_pedidos' or url_name == 'detalle_pedido' %}active{% endif %}" href="{% url 'mis_pedidos' %}">Mis pedidos</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if url_name == 'mis_citas' %}active{% endif %}" href="{% url 'mis_citas' %}">Mis citas</a>
+          </li>
           {% endif %}
           {# menu-izquierda #}
         </ul>
-        <ul class="navbar-nav ms-auto align-items-lg-center">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-2 mt-2 mt-lg-0">
           <li class="nav-item">
-            <a class="nav-link" href="{% url 'ver_carrito' %}">🛒 Carrito
+            <a class="nav-link pildora-carrito {% if url_name == 'ver_carrito' or url_name == 'confirmar_pedido' %}active{% endif %}" href="{% url 'ver_carrito' %}">
+              🛒 Carrito
               <span class="badge ms-1" style="background-color: var(--violeta-acento); color: #ffffff;">{{ carrito_cantidad }}</span>
-              <small class="text-light ms-1">(${{ carrito_total|floatformat:0 }})</small>
+              <small class="ms-1" style="color: #ddd6fe;">(${{ carrito_total|floatformat:0 }})</small>
             </a>
           </li>
           {% if user.is_authenticated %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'perfil' %}">👤 {{ user.first_name|default:user.username }}</a></li>
+          <li class="nav-item">
+            <a class="nav-link {% if url_name == 'perfil' or url_name == 'nueva_mascota' %}active{% endif %}" href="{% url 'perfil' %}">👤 {{ user.first_name|default:user.username }}</a>
+          </li>
           <li class="nav-item">
             <form method="post" action="{% url 'logout' %}">
               {% csrf_token %}
-              <button class="btn btn-sm btn-outline-light ms-lg-2" type="submit">Cerrar sesión</button>
+              <button class="btn btn-sm btn-outline-light" type="submit">Cerrar sesión</button>
             </form>
           </li>
           {% else %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Ingresar</a></li>
-          <li class="nav-item"><a class="btn btn-sm btn-patitas ms-lg-2" href="{% url 'registro' %}">Crear cuenta</a></li>
+          <li class="nav-item">
+            <a class="nav-link {% if url_name == 'login' %}active{% endif %}" href="{% url 'login' %}">Ingresar</a>
+          </li>
+          <li class="nav-item">
+            <a class="btn btn-sm btn-patitas" href="{% url 'registro' %}">Crear cuenta</a>
+          </li>
           {% endif %}
           {# menu-derecha #}
         </ul>
       </div>
     </div>
   </nav>
+  {% endwith %}
 
   <main class="container my-4">
     {% for mensaje in messages %}

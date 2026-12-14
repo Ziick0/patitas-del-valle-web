@@ -7,13 +7,14 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from app_catalogo.models import Servicio
+from app_pedidos import carrito
 from app_usuarios.models import Mascota
 
 from .models import Cita
 
-HORA_APERTURA = 8      # primera cita: 8:00 a.m.
-HORA_CIERRE = 17       # la última cita debe iniciar antes de las 5:00 p.m.
-DIA_CERRADO = 6        # domingo (lunes=0 ... domingo=6)
+HORA_APERTURA = 8  # primera cita: 8:00 a.m.
+HORA_CIERRE = 17  # la última cita debe iniciar antes de las 5:00 p.m.
+DIA_CERRADO = 6  # domingo (lunes=0 ... domingo=6)
 
 
 def validar_cita(servicio, mascota, fecha_texto):
@@ -42,10 +43,14 @@ def validar_cita(servicio, mascota, fecha_texto):
     if fecha_hora.weekday() == 5 and fecha_hora.hour >= 12:
         errores.append("Los sábados atendemos hasta las 12:00 m.")
     if fecha_hora.minute not in (0, 30):
-        errores.append("Las citas se programan en punto o y media (por ejemplo 9:00 o 9:30).")
+        errores.append(
+            "Las citas se programan en punto o y media (por ejemplo 9:00 o 9:30)."
+        )
 
     cupo_ocupado = (
-        Cita.objects.filter(servicio=servicio, fecha_hora=fecha_hora).exclude(estado="CANCELADA").exists()
+        Cita.objects.filter(servicio=servicio, fecha_hora=fecha_hora)
+        .exclude(estado="CANCELADA")
+        .exists()
     )
     if cupo_ocupado:
         errores.append("Ese horario ya está reservado para este servicio. Elija otro.")
@@ -59,7 +64,9 @@ def agendar(request, servicio_id):
     mascotas = Mascota.objects.filter(propietario=request.user)
 
     if not mascotas.exists():
-        messages.warning(request, "Para agendar un servicio primero registre a su mascota.")
+        messages.warning(
+            request, "Para agendar un servicio primero registre a su mascota."
+        )
         return redirect("nueva_mascota")
 
     errores = []
@@ -71,27 +78,42 @@ def agendar(request, servicio_id):
             "fecha_hora": request.POST.get("fecha_hora", ""),
             "observaciones": request.POST.get("observaciones", "").strip(),
         }
-        mascota = mascotas.filter(id=datos["mascota"]).first() if datos["mascota"].isdigit() else None
+        mascota = (
+            mascotas.filter(id=datos["mascota"]).first()
+            if datos["mascota"].isdigit()
+            else None
+        )
         fecha_hora, errores = validar_cita(servicio, mascota, datos["fecha_hora"])
 
         if not errores:
-            Cita.objects.create(
+            cita = Cita.objects.create(
                 cliente=request.user,
                 mascota=mascota,
                 servicio=servicio,
                 fecha_hora=fecha_hora,
                 observaciones=datos["observaciones"],
             )
-            messages.success(request, "Su cita fue solicitada. Le confirmaremos pronto.")
-            return redirect("mis_citas")
+            carrito.agregar_cita(request, cita.id)
+            messages.success(
+                request,
+                "Su cita fue agendada y añadida al carrito para pagar junto con sus productos.",
+            )
+            return redirect("ver_carrito")
 
-    contexto = {"servicio": servicio, "mascotas": mascotas, "datos": datos, "errores": errores}
+    contexto = {
+        "servicio": servicio,
+        "mascotas": mascotas,
+        "datos": datos,
+        "errores": errores,
+    }
     return render(request, "app_agenda/agendar.html", contexto)
 
 
 @login_required
 def mis_citas(request):
-    citas = Cita.objects.filter(cliente=request.user).select_related("servicio", "mascota")
+    citas = Cita.objects.filter(cliente=request.user).select_related(
+        "servicio", "mascota"
+    )
     return render(request, "app_agenda/mis_citas.html", {"citas": citas})
 
 
@@ -102,6 +124,7 @@ def cancelar_cita(request, id):
     if cita.estado in ("SOLICITADA", "CONFIRMADA"):
         cita.estado = "CANCELADA"
         cita.save(update_fields=["estado"])
+        carrito.quitar_cita(request, cita.id)
         messages.info(request, "La cita fue cancelada.")
     else:
         messages.error(request, "Esta cita ya no se puede cancelar.")

@@ -5,8 +5,10 @@
 {% block contenido %}
 <h1 class="h3 mb-3" style="color: var(--morado-medio);">Su carrito de compras</h1>
 
+{% if items or citas %}
 {% if items %}
 <div class="card tarjeta-producto p-3 p-md-4 mb-3">
+  <h2 class="h5 mb-3" style="color: var(--morado-oscuro);">Productos</h2>
   <div class="table-responsive">
     <table class="table align-middle mb-0">
       <thead>
@@ -40,21 +42,58 @@
         </tr>
         {% endfor %}
       </tbody>
-      <tfoot>
-        <tr>
-          <th colspan="3" class="text-end">Total</th>
-          <th class="precio">${{ total|floatformat:0 }}</th>
-          <th></th>
-        </tr>
-      </tfoot>
     </table>
   </div>
-  <p class="mb-0 mt-2" style="color: var(--gris-texto-sec);">Unidades en el carrito: <strong>{{ carrito_cantidad }}</strong></p>
+</div>
+{% endif %}
+
+{% if citas %}
+<div class="card tarjeta-producto p-3 p-md-4 mb-3">
+  <h2 class="h5 mb-3" style="color: var(--morado-oscuro);">Servicios agendados</h2>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Servicio</th>
+          <th>Mascota</th>
+          <th>Fecha y hora</th>
+          <th>Precio</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cita in citas %}
+        <tr>
+          <td style="color: var(--morado-oscuro); font-weight: 600;">{{ cita.servicio.nombre }}</td>
+          <td>{{ cita.mascota.nombre }}</td>
+          <td>{{ cita.fecha_hora|date:"d/m/Y H:i" }}</td>
+          <td class="precio">${{ cita.servicio.precio|floatformat:0 }}</td>
+          <td>
+            <form method="post" action="{% url 'quitar_cita_carrito' cita.id %}">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" type="submit">Quitar</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card tarjeta-producto p-3 p-md-4 mb-3">
+  <div class="d-flex justify-content-between align-items-center">
+    <span class="fw-bold fs-5">Total a pagar</span>
+    <span class="precio fs-5">${{ total|floatformat:0 }}</span>
+  </div>
+  <p class="mb-0 mt-2" style="color: var(--gris-texto-sec);">Elementos en el carrito: <strong>{{ carrito_cantidad }}</strong></p>
 </div>
 
 <div class="d-flex flex-wrap gap-2">
   <a class="btn btn-patitas" href="{% url 'confirmar_pedido' %}">Confirmar pedido</a>
   <a class="btn btn-outline-secondary" href="{% url 'lista_productos' %}">Seguir comprando</a>
+  <a class="btn btn-outline-secondary" href="{% url 'lista_servicios' %}">Agendar otro servicio</a>
   <form method="post" action="{% url 'vaciar_carrito' %}">
     {% csrf_token %}
     <button class="btn btn-outline-danger" type="submit">Vaciar carrito</button>
@@ -63,7 +102,7 @@
 {% else %}
 <div class="card tarjeta-producto p-4">
   <p class="mb-0" style="color: var(--gris-texto-sec);">
-    Su carrito está vacío. <a href="{% url 'lista_productos' %}" style="color: var(--morado-medio);">Explore nuestros productos</a>.
+    Su carrito está vacío. <a href="{% url 'lista_productos' %}" style="color: var(--morado-medio);">Explore nuestros productos</a> o <a href="{% url 'lista_servicios' %}" style="color: var(--morado-medio);">agende un servicio</a>.
   </p>
 </div>
 {% endif %}

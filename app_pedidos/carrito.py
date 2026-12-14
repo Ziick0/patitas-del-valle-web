@@ -1,13 +1,11 @@
-"""Funciones para manejar el carrito de compras guardado en la sesión del usuario.
+"""Funciones para manejar el carrito de compras y citas guardado en la sesión."""
 
-El carrito es un diccionario {id_del_producto: cantidad}. Las claves se guardan
-como texto porque la sesión se almacena en formato JSON.
-"""
 from decimal import Decimal
 
 from app_catalogo.models import Producto
 
 CLAVE_SESION = "carrito"
+CLAVE_CITAS = "citas_carrito"
 
 
 def leer(request):
@@ -67,6 +65,59 @@ def detallar(request):
         items.append({"producto": producto, "cantidad": cantidad, "subtotal": subtotal})
         total += subtotal
     return items, total
+
+
+def leer_citas(request):
+    return request.session.get(CLAVE_CITAS, [])
+
+
+def guardar_citas(request, ids):
+    request.session[CLAVE_CITAS] = list(dict.fromkeys(int(i) for i in ids))
+    request.session.modified = True
+
+
+def agregar_cita(request, cita_id):
+    ids = leer_citas(request)
+    cita_id = int(cita_id)
+    if cita_id not in ids:
+        ids.append(cita_id)
+        guardar_citas(request, ids)
+
+
+def quitar_cita(request, cita_id):
+    cita_id = int(cita_id)
+    ids = [i for i in leer_citas(request) if i != cita_id]
+    guardar_citas(request, ids)
+
+
+def vaciar_citas(request):
+    guardar_citas(request, [])
+
+
+def detallar_citas(request):
+    """Devuelve (citas, total_citas) validando citas activas del usuario."""
+    from app_agenda.models import Cita
+
+    if not request.user.is_authenticated:
+        return [], Decimal("0")
+
+    ids = leer_citas(request)
+    if not ids:
+        return [], Decimal("0")
+
+    citas_qs = (
+        Cita.objects.filter(id__in=ids, cliente=request.user)
+        .exclude(estado="CANCELADA")
+        .select_related("servicio", "mascota")
+    )
+    citas_lista = list(citas_qs)
+
+    ids_validos = [c.id for c in citas_lista]
+    if ids_validos != ids:
+        guardar_citas(request, ids_validos)
+
+    total_citas = sum((c.servicio.precio for c in citas_lista), Decimal("0"))
+    return citas_lista, total_citas
 
 
 def entero(valor, defecto=1):

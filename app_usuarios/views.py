@@ -1,18 +1,25 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
-from django.contrib.auth.decorators import login_required
+
 from .models import Mascota, Perfil
 from .permisos import crear_roles
 
-from .models import Perfil
-
-CAMPOS_REGISTRO = ("username", "first_name", "last_name", "email", "telefono", "direccion", "barrio")
+CAMPOS_REGISTRO = (
+    "username",
+    "first_name",
+    "last_name",
+    "email",
+    "telefono",
+    "direccion",
+    "barrio",
+)
 
 
 def validar_registro(datos, password, password2):
@@ -31,25 +38,45 @@ def validar_registro(datos, password, password2):
     elif len(datos["first_name"]) < 2:
         errores.append("El nombre debe tener al menos 2 letras.")
 
+    if not datos["last_name"]:
+        errores.append("El apellido es obligatorio.")
+    elif len(datos["last_name"]) < 2:
+        errores.append("El apellido debe tener al menos 2 letras.")
+
     correo = datos["email"]
-    if "@" not in correo or "." not in correo.split("@")[-1]:
+    if not correo:
+        errores.append("El correo electrónico es obligatorio.")
+    elif "@" not in correo or "." not in correo.split("@")[-1]:
         errores.append("El correo electrónico no es válido.")
     elif User.objects.filter(email__iexact=correo).exists():
         errores.append("Ya existe una cuenta con ese correo electrónico.")
 
-    if datos["telefono"]:
-        if not datos["telefono"].isdigit():
-            errores.append("El teléfono debe contener solo números.")
-        elif len(datos["telefono"]) != 10:
-            errores.append("El teléfono debe tener 10 dígitos.")
+    if not datos["telefono"]:
+        errores.append("El teléfono es obligatorio.")
+    elif not datos["telefono"].isdigit():
+        errores.append("El teléfono debe contener solo números.")
+    elif len(datos["telefono"]) != 10:
+        errores.append("El teléfono debe tener 10 dígitos.")
 
-    if password != password2:
-        errores.append("Las contraseñas no coinciden.")
-    else:
-        try:
-            validate_password(password)
-        except ValidationError as error:
-            errores.extend(error.messages)
+    if not datos["barrio"]:
+        errores.append("El barrio es obligatorio.")
+
+    if not datos["direccion"]:
+        errores.append("La dirección de entrega es obligatoria.")
+
+    if not password:
+        errores.append("La contraseña es obligatoria.")
+    if not password2:
+        errores.append("Debe repetir la contraseña.")
+
+    if password and password2:
+        if password != password2:
+            errores.append("Las contraseñas no coinciden.")
+        else:
+            try:
+                validate_password(password)
+            except ValidationError as error:
+                errores.extend(error.messages)
 
     return errores
 
@@ -81,7 +108,7 @@ def registro(request):
                 direccion=datos["direccion"],
                 barrio=datos["barrio"],
             )
-            
+
             cliente, _ = crear_roles()
             usuario.groups.add(cliente)
 
@@ -128,6 +155,7 @@ def cerrar_sesion(request):
     messages.info(request, "Su sesión se cerró correctamente.")
     return redirect("inicio")
 
+
 @login_required
 def perfil(request):
     perfil_cliente, _ = Perfil.objects.get_or_create(usuario=request.user)
@@ -141,7 +169,10 @@ def nueva_mascota(request):
     datos = {}
 
     if request.method == "POST":
-        datos = {campo: request.POST.get(campo, "").strip() for campo in ("nombre", "especie", "raza", "edad_anios")}
+        datos = {
+            campo: request.POST.get(campo, "").strip()
+            for campo in ("nombre", "especie", "raza", "edad_anios")
+        }
         especies_validas = [codigo for codigo, _ in Mascota.ESPECIES]
 
         if not datos["nombre"]:

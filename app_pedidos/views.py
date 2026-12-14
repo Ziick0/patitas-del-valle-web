@@ -13,8 +13,23 @@ from .models import DetallePedido, Pedido
 
 
 def ver_carrito(request):
-    items, total = carrito.detallar(request)
-    return render(request, "app_pedidos/carrito.html", {"items": items, "total": total})
+    items, total_productos = carrito.detallar(request)
+    citas, total_citas = carrito.detallar_citas(request)
+    total = total_productos + total_citas
+    cantidad_productos = sum(item["cantidad"] for item in items)
+    carrito_cantidad = cantidad_productos + len(citas)
+    return render(
+        request,
+        "app_pedidos/carrito.html",
+        {
+            "items": items,
+            "citas": citas,
+            "total_productos": total_productos,
+            "total_citas": total_citas,
+            "total": total,
+            "carrito_cantidad": carrito_cantidad,
+        },
+    )
 
 
 @require_POST
@@ -42,7 +57,9 @@ def actualizar_carrito(request, id):
     cantidad = carrito.entero(request.POST.get("cantidad"), 1)
 
     if cantidad > producto.stock:
-        messages.error(request, f"Solo hay {producto.stock} unidad(es) de «{producto.nombre}».")
+        messages.error(
+            request, f"Solo hay {producto.stock} unidad(es) de «{producto.nombre}»."
+        )
     else:
         carrito.fijar(request, producto.id, cantidad)
         messages.info(request, "Carrito actualizado.")
@@ -57,16 +74,31 @@ def quitar_del_carrito(request, id):
 
 
 @require_POST
+def quitar_cita_carrito(request, cita_id):
+    carrito.quitar_cita(request, cita_id)
+    messages.info(request, "Servicio retirado del carrito.")
+    return redirect("ver_carrito")
+
+
+@require_POST
 def vaciar_carrito(request):
     carrito.vaciar(request)
+    carrito.vaciar_citas(request)
     messages.info(request, "Su carrito quedó vacío.")
     return redirect("ver_carrito")
 
+
 @login_required
 def confirmar_pedido(request):
-    items, total = carrito.detallar(request)
-    if not items:
-        messages.warning(request, "Su carrito está vacío. Agregue productos antes de confirmar.")
+    items, total_productos = carrito.detallar(request)
+    citas, total_citas = carrito.detallar_citas(request)
+    total = total_productos + total_citas
+
+    if not items and not citas:
+        messages.warning(
+            request,
+            "Su carrito está vacío. Agregue productos o servicios antes de confirmar.",
+        )
         return redirect("lista_productos")
 
     perfil = Perfil.objects.filter(usuario=request.user).first()
@@ -91,15 +123,25 @@ def confirmar_pedido(request):
             errores.append("Seleccione un método de pago válido.")
         if total < 20000:
             errores.append("El valor mínimo del pedido es $20.000.")
+
         for item in items:
             producto = item["producto"]
             if not producto.disponible:
                 errores.append(f"«{producto.nombre}» ya no está disponible.")
             elif item["cantidad"] > producto.stock:
-                errores.append(f"Solo quedan {producto.stock} unidad(es) de «{producto.nombre}».")
+                errores.append(
+                    f"Solo quedan {producto.stock} unidad(es) de «{producto.nombre}»."
+                )
+
+        for cita in citas:
+            if not cita.servicio.activo:
+                errores.append(
+                    f"El servicio «{cita.servicio.nombre}» ya no está disponible."
+                )
+            elif cita.estado == "CANCELADA":
+                errores.append(f"La cita de «{cita.servicio.nombre}» fue cancelada.")
 
         if not errores:
-            # transaction.atomic: o se guarda TODO el pedido, o no se guarda nada.
             with transaction.atomic():
                 pedido = Pedido.objects.create(
                     cliente=request.user,
@@ -120,12 +162,22 @@ def confirmar_pedido(request):
                     producto.stock -= item["cantidad"]
                     producto.save(update_fields=["stock"])
 
+                for cita in citas:
+                    cita.pedido = pedido
+                    if cita.estado == "SOLICITADA":
+                        cita.estado = "CONFIRMADA"
+                    cita.save(update_fields=["estado", "pedido"])
+
             carrito.vaciar(request)
-            messages.success(request, f"¡Gracias por su compra! Su pedido #{pedido.id} fue registrado.")
+            carrito.vaciar_citas(request)
+            messages.success(
+                request, f"¡Gracias por su compra! Su pedido #{pedido.id} fue registrado."
+            )
             return redirect("detalle_pedido", id=pedido.id)
 
     contexto = {
         "items": items,
+        "citas": citas,
         "total": total,
         "datos": datos,
         "errores": errores,
@@ -142,8 +194,11 @@ def mis_pedidos(request):
 
 @login_required
 def detalle_pedido(request, id):
+    queryset = Pedido.objects.prefetch_related(
+        "detalles", "citas__servicio", "citas__mascota"
+    )
     if es_administrador(request.user):
-        pedido = get_object_or_404(Pedido, id=id)
+        pedido = get_object_or_404(queryset, id=id)
     else:
-        pedido = get_object_or_404(Pedido, id=id, cliente=request.user)
+        pedido = get_object_or_404(queryset, id=id, cliente=request.user)
     return render(request, "app_pedidos/pedido_detalle.html", {"pedido": pedido})

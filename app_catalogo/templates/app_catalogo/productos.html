@@ -30,7 +30,7 @@
       {% if producto.imagen %}
       <img class="card-img-top imagen-producto" src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}">
       {% else %}
-      <div class="sin-imagen">🦴</div>
+      <div class="sin-imagen">Imagen</div>
       {% endif %}
       <div class="card-body">
         <span class="badge etiqueta mb-2">{{ producto.categoria.nombre }}</span>

@@ -8,4 +8,7 @@ urlpatterns = [
     path("logout/", views.cerrar_sesion, name="logout"),
     path('perfil/', views.perfil, name='perfil'),
     path('mascotas/nueva/', views.nueva_mascota, name='nueva_mascota'),
+    path("olvide-password/", views.olvide_password, name="olvide_password"),
+    path("restablecer-password/", views.restablecer_password, name="restablecer_password"),
+
 ]

@@ -11,19 +11,45 @@
 </section>
 
 <h2 class="mb-3" style="color: var(--morado-medio);">Productos destacados</h2>
-<div class="row g-3 mb-5">
+<div class="row g-4 mb-5">
   {% for producto in destacados %}
   <div class="col-sm-6 col-lg-3">
-    <div class="card tarjeta-producto h-100">
-      {% if producto.imagen %}
-      <img class="card-img-top imagen-producto" src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}">
-      {% else %}
-      <div class="sin-imagen">🦴</div>
-      {% endif %}
-      <div class="card-body">
-        <h5 class="card-title" style="color: var(--morado-oscuro);">{{ producto.nombre }}</h5>
-        <p class="precio mb-2">${{ producto.precio|floatformat:0 }}</p>
-        <a class="btn btn-sm btn-patitas" href="{% url 'detalle_producto' producto.id %}">Ver detalle</a>
+    <div class="card tarjeta-producto tarjeta-minimal h-100 p-3 d-flex flex-column">
+      <a href="{% url 'detalle_producto' producto.id %}" class="text-decoration-none">
+        <div class="marco-imagen-producto mb-3">
+          {% if producto.imagen %}
+          <img class="imagen-producto" src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}">
+          {% else %}
+          <div class="sin-imagen">Sin imagen</div>
+          {% endif %}
+        </div>
+      </a>
+
+      <div class="card-body p-0 d-flex flex-column flex-grow-1">
+        <span class="categoria-minimal mb-1">{{ producto.categoria.nombre }}</span>
+        <h5 class="card-title titulo-minimal mb-1">
+          <a href="{% url 'detalle_producto' producto.id %}" class="text-decoration-none" style="color: inherit;">
+            {{ producto.nombre }}
+          </a>
+        </h5>
+
+        {% if producto.descripcion %}
+        <p class="descripcion-minimal mb-2">{{ producto.descripcion|truncatechars:62 }}</p>
+        {% endif %}
+
+        <div class="mt-auto pt-3 pie-minimal d-flex justify-content-between align-items-end gap-2">
+          <div>
+            <div class="precio-minimal">${{ producto.precio|floatformat:0 }} <small>COP</small></div>
+            {% if producto.stock > 0 %}
+            <small class="estado-stock-ok">Disponible ({{ producto.stock }})</small>
+            {% else %}
+            <small class="text-danger">Agotado</small>
+            {% endif %}
+          </div>
+          <a class="btn btn-sm btn-patitas px-3 py-2" href="{% url 'detalle_producto' producto.id %}">
+            Ver detalle
+          </a>
+        </div>
       </div>
     </div>
   </div>

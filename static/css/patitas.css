@@ -239,3 +239,92 @@ a:hover {
   color: #b8b0d1 !important;
   border-top: 2px solid #8b5cf6 !important;
 }
+
+.card.tarjeta-producto.tarjeta-minimal {
+  background-color: #181622 !important;
+  border: 1px solid rgba(167, 139, 250, 0.2) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45) !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card.tarjeta-producto.tarjeta-minimal:hover {
+  transform: translateY(-4px);
+  border-color: rgba(167, 139, 250, 0.6) !important;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65) !important;
+}
+
+.tarjeta-minimal .marco-imagen-producto {
+  background-color: #201d2e;
+  border: 1px solid rgba(167, 139, 250, 0.12);
+  border-radius: 12px;
+  height: 200px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tarjeta-minimal .marco-imagen-producto .imagen-producto {
+  width: 100%;
+  height: 100% !important;
+  background-color: transparent !important;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+
+.tarjeta-minimal:hover .marco-imagen-producto .imagen-producto {
+  transform: scale(1.03);
+}
+
+.tarjeta-minimal .marco-imagen-producto .sin-imagen {
+  width: 100%;
+  height: 100% !important;
+  background-color: transparent !important;
+  color: #b8b0d1 !important;
+  font-size: 0.9rem !important;
+  font-weight: 500;
+}
+
+.tarjeta-minimal .categoria-minimal {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a78bfa;
+}
+
+.tarjeta-minimal .titulo-minimal {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #f5f3ff;
+  line-height: 1.3;
+}
+
+.tarjeta-minimal .descripcion-minimal {
+  font-size: 0.85rem;
+  color: #b8b0d1;
+  line-height: 1.4;
+}
+
+.tarjeta-minimal .pie-minimal {
+  border-top: 1px solid rgba(167, 139, 250, 0.16);
+}
+
+.tarjeta-minimal .precio-minimal {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ddd6fe;
+  line-height: 1.15;
+}
+
+.tarjeta-minimal .precio-minimal small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #b8b0d1;
+}
+
+.tarjeta-minimal .estado-stock-ok {
+  font-size: 0.78rem;
+  color: #c4b5fd;
+}

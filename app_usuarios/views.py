@@ -7,9 +7,11 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
+from django.contrib.auth import authenticate, get_user_model, login, logout
 
 from .models import Mascota, Perfil
 from .permisos import crear_roles
+Usuario = get_user_model()
 
 CAMPOS_REGISTRO = (
     "username",
@@ -149,6 +151,85 @@ def iniciar_sesion(request):
     return render(request, "app_usuarios/login.html", {"error": error, "siguiente": siguiente})
 
 
+def olvide_password(request):
+    if request.user.is_authenticated:
+        return redirect("inicio")
+
+    correo = ""
+    error = None
+
+    if request.method == "POST":
+        correo = request.POST.get("email", "").strip()
+        if not correo:
+            error = "El correo electrónico es obligatorio."
+        elif "@" not in correo or "." not in correo.split("@")[-1]:
+            error = "El correo electrónico no es válido."
+        else:
+            usuario = User.objects.filter(email__iexact=correo).first()
+            if usuario is not None:
+                request.session["recuperar_password_user_id"] = usuario.id
+                return redirect("restablecer_password")
+            error = "No existe ninguna cuenta registrada con ese correo electrónico."
+
+    return render(
+        request,
+        "app_usuarios/olvide_password.html",
+        {"correo": correo, "error": error},
+    )
+
+
+def restablecer_password(request):
+    if request.user.is_authenticated:
+        return redirect("inicio")
+
+    user_id = request.session.get("recuperar_password_user_id")
+    if not user_id:
+        messages.warning(request, "Primero ingrese su correo electrónico para validar su cuenta.")
+        return redirect("olvide_password")
+
+    usuario = User.objects.filter(id=user_id).first()
+    if usuario is None:
+        request.session.pop("recuperar_password_user_id", None)
+        messages.error(request, "No se encontró el usuario asociado a la solicitud.")
+        return redirect("olvide_password")
+
+    errores = []
+
+    if request.method == "POST":
+        password = request.POST.get("password", "")
+        password2 = request.POST.get("password2", "")
+
+        if not password:
+            errores.append("La nueva contraseña es obligatoria.")
+        if not password2:
+            errores.append("Debe repetir la nueva contraseña.")
+
+        if password and password2:
+            if password != password2:
+                errores.append("Las contraseñas no coinciden.")
+            else:
+                try:
+                    validate_password(password, user=usuario)
+                except ValidationError as error:
+                    errores.extend(error.messages)
+
+        if not errores:
+            usuario.set_password(password)
+            usuario.save(update_fields=["password"])
+            request.session.pop("recuperar_password_user_id", None)
+            messages.success(
+                request,
+                "Su contraseña se actualizó correctamente. Ya puede iniciar sesión.",
+            )
+            return redirect("login")
+
+    return render(
+        request,
+        "app_usuarios/restablecer_password.html",
+        {"usuario": usuario, "errores": errores},
+    )
+
+
 @require_POST
 def cerrar_sesion(request):
     logout(request)
@@ -167,34 +248,3 @@ def perfil(request):
 def nueva_mascota(request):
     errores = []
     datos = {}
-
-    if request.method == "POST":
-        datos = {
-            campo: request.POST.get(campo, "").strip()
-            for campo in ("nombre", "especie", "raza", "edad_anios")
-        }
-        especies_validas = [codigo for codigo, _ in Mascota.ESPECIES]
-
-        if not datos["nombre"]:
-            errores.append("El nombre de la mascota es obligatorio.")
-        if datos["especie"] not in especies_validas:
-            errores.append("Seleccione una especie válida.")
-        if not datos["edad_anios"].isdigit() or int(datos["edad_anios"]) > 40:
-            errores.append("La edad debe ser un número entero entre 0 y 40.")
-
-        if not errores:
-            Mascota.objects.create(
-                propietario=request.user,
-                nombre=datos["nombre"],
-                especie=datos["especie"],
-                raza=datos["raza"],
-                edad_anios=int(datos["edad_anios"]),
-            )
-            messages.success(request, f"{datos['nombre']} fue registrado(a) correctamente.")
-            return redirect("perfil")
-
-    return render(
-        request,
-        "app_usuarios/mascota_form.html",
-        {"errores": errores, "datos": datos, "especies": Mascota.ESPECIES},
-    )

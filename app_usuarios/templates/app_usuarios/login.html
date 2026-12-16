@@ -4,9 +4,9 @@
 
 {% block contenido %}
 <div class="row justify-content-center">
-  <div class="col-md-5">
+  <div class="col-md-6 col-lg-4">
     <div class="card tarjeta-producto p-4">
-      <h1 class="h3 mb-3" style="color: var(--morado-medio);">Iniciar sesión</h1>
+      <h1 class="h3 mb-3 text-center" style="color: var(--morado-medio);">Iniciar sesión</h1>
 
       {% if error %}
       <div class="alert alert-danger" role="alert">{{ error }}</div>
@@ -15,18 +15,32 @@
       <form method="post">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ siguiente }}">
+
         <div class="mb-3">
           <label class="form-label" for="username">Usuario</label>
           <input class="form-control" type="text" id="username" name="username" required autofocus>
         </div>
-        <div class="mb-3">
-          <label class="form-label" for="password">Contraseña</label>
+
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label mb-0" for="password">Contraseña</label>
+            <a href="{% url 'olvide_password' %}" style="color: var(--morado-medio); font-size: 0.875rem; text-decoration: none;">
+              ¿Olvidaste tu contraseña?
+            </a>
+          </div>
           <input class="form-control" type="password" id="password" name="password" required>
         </div>
-        <button class="btn btn-patitas" type="submit">Entrar</button>
-        <a class="btn btn-link" href="{% url 'registro' %}" style="color: var(--morado-medio);">Crear cuenta</a>
+
+        <button class="btn btn-patitas w-100 mb-3" type="submit">Entrar</button>
+
+        <div class="text-center">
+          <span style="color: var(--gris-texto-sec); font-size: 0.9rem;">¿Aún no tienes cuenta?</span>
+          <a href="{% url 'registro' %}" class="fw-semibold ms-1" style="color: var(--morado-medio); font-size: 0.9rem;">
+            Crear cuenta
+          </a>
+        </div>
       </form>
     </div>
   </div>
 </div>
-{% endblock %}  
+{% endblock %}

@@ -248,3 +248,4 @@ def perfil(request):
 def nueva_mascota(request):
     errores = []
     datos = {}
+    return render(request, "app_usuarios/mascota_form.html")
